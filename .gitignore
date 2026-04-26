@@ -1,0 +1,27 @@
+# api/.dockerignore
+models/
+uploads/
+.cache/
+.huggingface/
+whisper/
+faster-whisper/
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+.git
+.idea/
+.vscode/
+
+*certs
+*models
+*uploads
+*node_modules

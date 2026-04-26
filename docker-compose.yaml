@@ -1,0 +1,88 @@
+name: media-search
+
+services:
+  msearch-app:
+    image: msearch-app
+    container_name: msearch-app
+    restart: always
+    build:
+      context: ./app
+      args:
+        VITE_APP_SERVER_PORT: ${VITE_APP_SERVER_PORT}
+    environment:
+      - NODE_ENV=development
+    ports:
+      - "${VITE_APP_SERVER_PORT}:${VITE_APP_SERVER_PORT}"
+    networks:
+      - msearch-network
+    env_file:
+      - .env
+    volumes:
+      - ./app:/usr/src/app
+      - /usr/src/app/node_modules
+      - ./.env:/usr/src/app/.env:ro
+    depends_on:
+      - msearch-api
+
+  msearch-api:
+    container_name: msearch-api
+    # restart: always
+    build:
+      context: ./api
+    ports:
+      - "${PORT_API}:${PORT_API}"
+    networks:
+      - msearch-network
+    env_file:
+      - .env
+    volumes:
+      - ./api:/app
+    depends_on:
+      msearch-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "${DOCKER_API_CPUS}"
+          memory: "${DOCKER_API_MEMORY}"
+        reservations:
+          cpus: "2.0"
+          memory: "2G"
+
+  msearch-db:
+    image: pgvector/pgvector:pg16
+    container_name: msearch-db
+    restart: always
+    volumes:
+      - msearch-db-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    env_file:
+      - .env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+    expose:
+      - 5432
+    networks:
+      - msearch-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "${DOCKER_DB_CPUS}"
+          memory: "${DOCKER_DB_MEMORY}"
+
+volumes:
+  msearch-db-data:
+    name: msearch-db-data
+
+networks:
+  msearch-network:
+    name: msearch-network
+    driver: bridge
